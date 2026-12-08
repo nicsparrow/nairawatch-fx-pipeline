@@ -1,11 +1,38 @@
+# Environment variables and secrets
 .env
+.env.*
+!.env.example
+
+# Python cache
 __pycache__/
 *.py[cod]
 .pytest_cache/
+
+# Virtual environments
 .venv/
+venv/
+env/
+
+# IDE settings
+.vscode/
+.idea/
+
+# Raw and processed data
 data/raw/*.json
 data/processed/*.csv
+
+# Airflow logs
 logs/*
+
+# Keep empty project folders
 !data/raw/.gitkeep
 !data/processed/.gitkeep
 !logs/.gitkeep
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.log

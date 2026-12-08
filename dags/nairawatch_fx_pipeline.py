@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
-from airflow import DAG
-from airflow.operators.python import PythonOperator
+from airflow import DAG  # type: ignore[import-not-found]
+from airflow.operators.python import PythonOperator  # type: ignore[import-not-found]
 from scripts.ingest import run as ingest
 from scripts.clean import clean_rates
 from scripts.load import run as load

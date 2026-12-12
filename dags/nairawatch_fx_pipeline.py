@@ -1,3 +1,5 @@
+"""Define the scheduled Airflow workflow for the daily FX pipeline."""
+
 from datetime import datetime, timedelta
 from airflow import DAG  # type: ignore[import-not-found]
 from airflow.operators.python import PythonOperator  # type: ignore[import-not-found]
@@ -7,6 +9,7 @@ from scripts.load import run as load
 from scripts.summary import run as summarize
 
 DEFAULT_ARGS={"owner":"nicholas","depends_on_past":False,"retries":2,"retry_delay":timedelta(minutes=5)}
+# Chain ingestion, cleaning, loading, and summary so each stage waits for its input.
 with DAG(
     dag_id="nairawatch_fx_pipeline",
     description="Daily NGN FX pipeline for USD, GBP, EUR and CNY",

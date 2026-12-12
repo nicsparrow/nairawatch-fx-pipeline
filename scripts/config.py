@@ -1,3 +1,5 @@
+"""Shared paths, pipeline thresholds, and database connection settings."""
+
 from pathlib import Path
 import os
 
@@ -11,6 +13,7 @@ MAX_RETRIES = 3
 JUMP_THRESHOLD_PCT = 10.0
 
 def db_url():
+    """Build the PostgreSQL SQLAlchemy URL from the required environment values."""
     return (
         f"postgresql+psycopg2://{os.environ['NAIRAWATCH_USER']}:"
         f"{os.environ['NAIRAWATCH_PASSWORD']}@{os.getenv('NAIRAWATCH_HOST','postgres_nairawatch')}:"

@@ -1,3 +1,5 @@
+"""Parse raw exchange-rate responses and produce validated daily observations."""
+
 import json, logging
 from pathlib import Path
 import numpy as np
@@ -7,6 +9,7 @@ from scripts.config import CURRENCIES, JUMP_THRESHOLD_PCT, PROCESSED_DIR, RAW_DI
 log = logging.getLogger(__name__)
 
 def _history_rows():
+    """Extract NGN-per-currency observations from historical API files."""
     rows = []
     for path in RAW_DIR.glob("source=currency-api/date=*/base=*.json"):
         day = path.parent.name.split("=", 1)[1]
@@ -20,6 +23,7 @@ def _history_rows():
     return rows
 
 def _latest_rows():
+    """Convert latest USD-based quotes into NGN-per-currency observations."""
     rows = []
     for path in RAW_DIR.glob("source=exchange-rate-api/date=*/base=usd.json"):
         payload = json.loads(path.read_text())
@@ -31,6 +35,7 @@ def _latest_rows():
     return rows
 
 def clean_rates():
+    """Normalize, complete, validate, and write the daily rates CSV."""
     df = pd.DataFrame(_history_rows() + _latest_rows())
     if df.empty:
         raise ValueError("No raw rates found")
@@ -40,13 +45,14 @@ def clean_rates():
     df = df[df.currency_code.isin(CURRENCIES) & df.rate_date.notna()].copy()
     df = df.sort_values(["currency_code", "rate_date", "source"]).drop_duplicates(["rate_date", "currency_code"], keep="last")
 
+    # Expand observations to every calendar day and currency before filling gaps.
     complete = pd.MultiIndex.from_product([
         pd.date_range(df.rate_date.min(), df.rate_date.max(), freq="D").date,
         CURRENCIES
     ], names=["rate_date", "currency_code"]).to_frame(index=False)
     df = complete.merge(df, how="left", on=["rate_date", "currency_code"]).sort_values(["currency_code", "rate_date"])
     df["was_missing"] = df["ngn_rate"].isna()
-    # Time interpolation only inside known endpoints; remaining edge gaps use nearest valid value.
+    # Interpolate interior gaps; use the nearest observation for leading or trailing gaps.
     df["ngn_rate"] = df.groupby("currency_code")["ngn_rate"].transform(lambda s: s.interpolate(limit_area="inside").ffill().bfill())
     df["is_non_positive"] = df["ngn_rate"].le(0) | df["ngn_rate"].isna()
     df["daily_change_pct"] = df.groupby("currency_code")["ngn_rate"].pct_change(fill_method=None).mul(100)

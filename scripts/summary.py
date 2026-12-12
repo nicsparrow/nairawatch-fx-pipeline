@@ -1,7 +1,11 @@
+"""Refresh rolling FX summary statistics in PostgreSQL."""
+
 from sqlalchemy import create_engine, text
 from scripts.config import db_url
 
 def run():
+    """Upsert 60-day valid-rate statistics, grouped by currency."""
+    # Keep the aggregation and conflict update together for repeatable refreshes.
     sql=text("""INSERT INTO fx_summary(currency_code,period_start,period_end,avg_rate,min_rate,max_rate,volatility_stddev,observations)
     SELECT currency_code,MIN(rate_date),MAX(rate_date),AVG(ngn_rate),MIN(ngn_rate),MAX(ngn_rate),STDDEV_SAMP(ngn_rate),COUNT(*)
     FROM daily_rates WHERE rate_date >= CURRENT_DATE-INTERVAL '60 days' AND is_valid

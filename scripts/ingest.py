@@ -1,3 +1,5 @@
+"""Download historical and latest FX responses into the raw data area."""
+
 import json, logging, time
 from datetime import date, timedelta
 from pathlib import Path
@@ -10,6 +12,7 @@ FALLBACK = "https://{day}.currency-api.pages.dev/v1/currencies/{base}.json"
 LATEST = "https://open.er-api.com/v6/latest/USD"
 
 def _get(url):
+    """Fetch a URL with bounded retries, stopping early on client errors."""
     error = None
     for attempt in range(1, MAX_RETRIES + 1):
         try:
@@ -32,12 +35,15 @@ def _get(url):
 
 
 def _write_untouched(path: Path, response):
+    """Persist the response body unchanged, creating its parent directory."""
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(response.content)
 
 def fetch_history(run_date=None):
+    """Fetch missing historical snapshots for the configured currencies."""
     end = run_date or date.today()
     failures = []
+    # Walk backward over the lookback window and try both configured providers.
     for offset in range(LOOKBACK_DAYS):
         day = end - timedelta(days=offset)
         ds = day.isoformat()
@@ -62,12 +68,14 @@ def fetch_history(run_date=None):
     return failures
 
 def fetch_latest():
+    """Fetch today's latest USD exchange-rate response if it is not cached."""
     out = RAW_DIR / f"source=exchange-rate-api/date={date.today().isoformat()}/base=usd.json"
     if not out.exists():
         _write_untouched(out, _get(LATEST))
     return str(out)
 
 def run():
+    """Run historical and latest ingestion and return their result paths."""
     RAW_DIR.mkdir(parents=True, exist_ok=True)
     return {"history_failures": fetch_history(), "latest_file": fetch_latest()}
 
